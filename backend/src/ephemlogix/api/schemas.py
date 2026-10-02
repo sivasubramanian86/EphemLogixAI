@@ -1,6 +1,6 @@
 """Pydantic schemas for the EphemLogixAI REST API."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -58,7 +58,16 @@ class ChatQueryResponse(BaseModel):
 class StudioRequest(BaseModel):
     """Request payload for studio synthesis."""
 
-    artifact_type: Literal["brief", "study_guide", "faq", "podcast"] = "brief"
+    artifact_type: Literal[
+        "brief",
+        "detailed_analysis",
+        "flashcards",
+        "quiz",
+        "infographic",
+        "podcast",
+        "study_guide",
+        "faq",
+    ] = "detailed_analysis"
     filter_document_ids: list[str] | None = None
 
 
@@ -69,6 +78,7 @@ class StudioResponse(BaseModel):
     title: str
     content_markdown: str
     sources_used: list[str]
+    structured_data: dict[str, Any] | None = None
 
 
 class SessionStatsResponse(BaseModel):

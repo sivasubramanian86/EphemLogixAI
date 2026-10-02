@@ -49,14 +49,68 @@ async def test_full_document_lifecycle_and_rag():
         q_data = query_resp.json()
         assert "zero-disk persistence" in q_data["answer"] or len(q_data["citations"]) > 0
 
-        # Studio synthesis
+        # Studio synthesis: brief
         studio_resp = await client.post(
             "/api/studio/synthesize",
             json={"artifact_type": "brief"},
         )
         assert studio_resp.status_code == 200
-        s_data = studio_resp.json()
-        assert s_data["artifact_type"] == "brief"
+        assert studio_resp.json()["artifact_type"] == "brief"
+
+        # Studio synthesis: flashcards
+        fc_resp = await client.post(
+            "/api/studio/synthesize",
+            json={"artifact_type": "flashcards"},
+        )
+        assert fc_resp.status_code == 200
+        fc_data = fc_resp.json()
+        assert fc_data["artifact_type"] == "flashcards"
+        assert fc_data["structured_data"] is not None
+        assert "cards" in fc_data["structured_data"]
+        assert len(fc_data["structured_data"]["cards"]) > 0
+
+        # Studio synthesis: quiz
+        quiz_resp = await client.post(
+            "/api/studio/synthesize",
+            json={"artifact_type": "quiz"},
+        )
+        assert quiz_resp.status_code == 200
+        quiz_data = quiz_resp.json()
+        assert quiz_data["artifact_type"] == "quiz"
+        assert quiz_data["structured_data"] is not None
+        assert "questions" in quiz_data["structured_data"]
+
+        # Studio synthesis: podcast
+        pod_resp = await client.post(
+            "/api/studio/synthesize",
+            json={"artifact_type": "podcast"},
+        )
+        assert pod_resp.status_code == 200
+        pod_data = pod_resp.json()
+        assert pod_data["artifact_type"] == "podcast"
+        assert pod_data["structured_data"] is not None
+        assert "dialogue" in pod_data["structured_data"]
+
+        # Studio synthesis: infographic
+        info_resp = await client.post(
+            "/api/studio/synthesize",
+            json={"artifact_type": "infographic"},
+        )
+        assert info_resp.status_code == 200
+        info_data = info_resp.json()
+        assert info_data["artifact_type"] == "infographic"
+        assert info_data["structured_data"] is not None
+        assert "mermaid" in info_data["structured_data"]
+
+        # Studio synthesis: detailed_analysis
+        da_resp = await client.post(
+            "/api/studio/synthesize",
+            json={"artifact_type": "detailed_analysis"},
+        )
+        assert da_resp.status_code == 200
+        da_data = da_resp.json()
+        assert da_data["artifact_type"] == "detailed_analysis"
+        assert "Pareto 80/20" in da_data["content_markdown"]
 
         # Stats
         stats_resp = await client.get("/api/session/stats")

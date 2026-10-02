@@ -29,11 +29,63 @@ export interface ChatMessage {
   timestamp: string;
 }
 
+export interface FlashcardItem {
+  id: number;
+  front: string;
+  back: string;
+  category: string;
+  page: number;
+  citation: string;
+}
+
+export interface QuizQuestion {
+  id: number;
+  question: string;
+  options: string[];
+  correct_idx: number;
+  explanation: string;
+  page: number;
+}
+
+export interface DialogueTurn {
+  speaker: string;
+  text: string;
+}
+
+export interface MetricCard {
+  label: string;
+  value: string;
+  desc: string;
+}
+
+export type StudioArtifactType =
+  | 'detailed_analysis'
+  | 'flashcards'
+  | 'quiz'
+  | 'podcast'
+  | 'infographic'
+  | 'brief'
+  | 'study_guide'
+  | 'faq';
+
+export interface StudioStructuredData {
+  cards?: FlashcardItem[];
+  total_cards?: number;
+  questions?: QuizQuestion[];
+  total_questions?: number;
+  dialogue?: DialogueTurn[];
+  total_turns?: number;
+  mermaid?: string;
+  metrics?: MetricCard[];
+  [key: string]: any;
+}
+
 export interface StudioArtifact {
-  artifact_type: 'brief' | 'study_guide' | 'faq' | 'podcast';
+  artifact_type: StudioArtifactType;
   title: string;
   content_markdown: string;
   sources_used: string[];
+  structured_data?: StudioStructuredData | null;
 }
 
 export interface SessionStats {

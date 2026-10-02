@@ -188,6 +188,7 @@ async def synthesize_studio_artifact(payload: StudioRequest) -> StudioResponse:
         title=artifact.title,
         content_markdown=artifact.content_markdown,
         sources_used=artifact.sources_used,
+        structured_data=artifact.structured_data,
     )
 
 

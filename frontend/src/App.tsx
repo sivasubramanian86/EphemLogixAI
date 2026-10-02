@@ -3,7 +3,7 @@ import { TopNav } from './components/TopNav';
 import { SourceManager } from './components/SourceManager';
 import { ChatStudio } from './components/ChatStudio';
 import { StudioPanel } from './components/StudioPanel';
-import { DocumentMetadata, ChatMessage, StudioArtifact, SessionStats } from './types';
+import { DocumentMetadata, ChatMessage, StudioArtifact, StudioArtifactType, SessionStats } from './types';
 
 const API_BASE = '/api';
 
@@ -172,7 +172,7 @@ export const App: React.FC = () => {
   };
 
   // Studio Deliverable Generation
-  const handleGenerateArtifact = async (type: 'brief' | 'study_guide' | 'faq' | 'podcast') => {
+  const handleGenerateArtifact = async (type: StudioArtifactType) => {
     setIsSynthesizing(true);
     try {
       const res = await fetch(`${API_BASE}/studio/synthesize`, {

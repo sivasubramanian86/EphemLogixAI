@@ -102,3 +102,32 @@ code, pre {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.3);
 }
+
+/* 3D Flashcard Transitions */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Audio Player Equalizer Animations */
+@keyframes eq-pulse {
+  0%, 100% { height: 4px; }
+  50% { height: 18px; }
+}
+
+.eq-bar-1 { animation: eq-pulse 0.8s ease-in-out infinite; }
+.eq-bar-2 { animation: eq-pulse 0.6s ease-in-out infinite 0.2s; }
+.eq-bar-3 { animation: eq-pulse 0.9s ease-in-out infinite 0.4s; }
+.eq-bar-4 { animation: eq-pulse 0.7s ease-in-out infinite 0.1s; }
