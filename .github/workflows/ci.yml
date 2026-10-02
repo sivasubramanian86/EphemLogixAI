@@ -1,0 +1,59 @@
+name: EphemLogixAI CI Pipeline
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend-quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+        with:
+          version: '2.0.0'
+          virtualenvs-create: true
+          virtualenvs-in-project: true
+
+      - name: Install Dependencies
+        working-directory: backend
+        run: poetry install --no-interaction
+
+      - name: Code Quality & Linting (Ruff)
+        working-directory: backend
+        run: poetry run ruff check src tests
+
+      - name: Security Scan (Bandit)
+        working-directory: backend
+        run: poetry run bandit -r src -c pyproject.toml
+
+      - name: Run Test Suite with Coverage
+        working-directory: backend
+        run: poetry run pytest --cov=src/ephemlogix --cov-report=term-missing --cov-fail-under=85
+
+  frontend-build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck and Build
+        working-directory: frontend
+        run: npm run build

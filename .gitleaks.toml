@@ -1,0 +1,12 @@
+[extend]
+useDefault = true
+
+[rules]
+description = "Gitleaks configuration for EphemLogixAI"
+
+[[rules]]
+id = "generic-api-key"
+description = "Generic API Key"
+regex = '''(?i)(?:key|api|token|secret|password)[_0-9a-z\-]{0,20}\s*[:=]\s*['\"][0-9a-zA-Z\-_]{16,}['\"]'''
+entropy = 3.5
+keywords = ["key", "api", "token", "secret", "password"]
