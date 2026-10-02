@@ -54,11 +54,12 @@ class GroundedRagEngine:
         # Step 1: Embed query vector
         query_vector = self.session.embedder.embed_query(user_query)
 
-        # Step 2: Retrieve candidate chunks
+        # Step 2: Retrieve candidate chunks via hybrid search
         matches = self.session.vector_store.similarity_search(
             query_vector=query_vector,
             top_k=top_k,
             filter_document_ids=filter_document_ids,
+            query_text=user_query,
         )
 
         if not matches:
@@ -193,14 +194,34 @@ class GroundedRagEngine:
 
     @staticmethod
     def _local_grounded_synthesis(query: str, citations: list[CitationReference]) -> str:
-        """Deterministic local synthesis ensuring reliable citations when offline."""
+        """Deterministic local synthesis presenting coherent paragraphs and key insights."""
+        if not citations:
+            return "No verifiable evidence found in active sources."
+
+        primary = citations[0]
+        # Clean snippet text and map unprintable or console-breaking symbols
+        primary_text = (
+            primary.snippet.replace("\u2191", "^").replace("\u2193", "v").replace("\n", " ").strip()
+        )
+
         lines = [
-            f"Based on the analysis of active documents for **'{query}'**:\n",
+            f"### Primary Finding ({primary.source_name}, Page {primary.page_number})",
+            f"> {primary_text} [1]\n",
         ]
-        for c in citations[:3]:
-            # Clean snippet for bullet
-            snippet_summary = c.snippet.replace("\n", " ").strip()
-            lines.append(f"- {snippet_summary} [{c.index}]")
+
+        if len(citations) > 1:
+            lines.append("### Key Grounded Context & Corroborating Evidence")
+            for c in citations[1:4]:
+                clean_sec = (
+                    c.snippet.replace("\u2191", "^")
+                    .replace("\u2193", "v")
+                    .replace("\n", " ")
+                    .strip()
+                )
+                # Select first sentence or punchy summary
+                sentences = [s.strip() for s in clean_sec.split(". ") if len(s.strip()) > 20]
+                summary_line = sentences[0] if sentences else clean_sec[:180]
+                lines.append(f"- **Page {c.page_number}:** {summary_line}. [{c.index}]")
 
         lines.append(
             f"\n*Grounded across {len(citations)} source segments with strict zero-persistence verification.*"

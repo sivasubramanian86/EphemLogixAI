@@ -1,6 +1,7 @@
 """In-memory document parsers for PDF, Markdown, and Text formats."""
 
 import io
+import re
 from dataclasses import dataclass
 from uuid import uuid4
 
@@ -8,6 +9,36 @@ from pypdf import PdfReader
 
 from ephemlogix.core.pii_scrubber import PiiScrubber, RedactionReport
 from ephemlogix.ingestion.chunker import DocumentChunk, RecursiveTextChunker
+
+LIGATURE_MAP = {
+    "\ufb00": "ff",
+    "\ufb01": "fi",
+    "\ufb02": "fl",
+    "\ufb03": "ffi",
+    "\ufb04": "ffl",
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2013": "-",
+    "\u2014": "--",
+    "\u2191": "^",
+    "\u2193": "v",
+}
+
+
+def clean_extracted_text(raw_text: str) -> str:
+    """Normalize PDF extracted text: expand ligatures, de-hyphenate, and unwrap lines."""
+    text = raw_text
+    for lig, rep in LIGATURE_MAP.items():
+        text = text.replace(lig, rep)
+    # De-hyphenate broken words across linebreaks: e.g. "para-\n graph" -> "paragraph"
+    text = re.sub(r"(\w+)-\s*\n\s*(\w+)", r"\1\2", text)
+    # Merge single newlines into a space, preserve double newlines
+    text = re.sub(r"(?<!\n)\n(?!\n)", " ", text)
+    text = re.sub(r"[ \t]+", " ", text)
+    # Filter unprintable control characters while preserving standard whitespace
+    return "".join(ch for ch in text if ch.isprintable() or ch in "\n\t").strip()
 
 
 @dataclass
@@ -50,7 +81,7 @@ class DocumentParser:
         aggregated_redactions: dict[str, int] = {}
 
         for page_idx, page in enumerate(reader.pages, start=1):
-            raw_text = page.extract_text() or ""
+            raw_text = clean_extracted_text(page.extract_text() or "")
             total_chars += len(raw_text)
 
             if self.scrub_pii:

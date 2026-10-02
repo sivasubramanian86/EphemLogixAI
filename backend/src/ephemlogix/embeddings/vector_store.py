@@ -1,11 +1,107 @@
 """Volatile in-memory vector store using NumPy for fast cosine similarity."""
 
 import gc
+import re
 import threading
 
 import numpy as np
 
 from ephemlogix.ingestion.chunker import DocumentChunk
+
+STOP_WORDS = {
+    "what",
+    "how",
+    "why",
+    "when",
+    "where",
+    "who",
+    "which",
+    "does",
+    "do",
+    "did",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "being",
+    "have",
+    "has",
+    "had",
+    "the",
+    "and",
+    "or",
+    "for",
+    "with",
+    "about",
+    "against",
+    "between",
+    "into",
+    "through",
+    "during",
+    "before",
+    "after",
+    "above",
+    "below",
+    "to",
+    "from",
+    "up",
+    "down",
+    "in",
+    "out",
+    "on",
+    "off",
+    "over",
+    "under",
+    "again",
+    "further",
+    "then",
+    "once",
+    "here",
+    "there",
+    "all",
+    "any",
+    "both",
+    "each",
+    "few",
+    "more",
+    "most",
+    "other",
+    "some",
+    "such",
+    "no",
+    "nor",
+    "not",
+    "only",
+    "own",
+    "same",
+    "so",
+    "than",
+    "too",
+    "very",
+    "can",
+    "will",
+    "just",
+    "should",
+    "now",
+    "tell",
+    "explain",
+    "describe",
+    "give",
+    "me",
+    "you",
+    "your",
+    "they",
+    "them",
+    "this",
+    "that",
+    "these",
+    "those",
+    "work",
+    "works",
+    "worked",
+}
 
 
 class EphemeralVectorStore:
@@ -42,8 +138,9 @@ class EphemeralVectorStore:
         query_vector: np.ndarray,
         top_k: int = 5,
         filter_document_ids: list[str] | None = None,
+        query_text: str = "",
     ) -> list[tuple[DocumentChunk, float]]:
-        """Compute cosine similarity via dot product against normalized vectors."""
+        """Compute hybrid similarity combining normalized cosine dot product and lexical keyword bonuses."""
         with self._lock:
             if self._vectors.shape[0] == 0:
                 return []
@@ -56,6 +153,23 @@ class EphemeralVectorStore:
 
             # Cosine similarity is the dot product of normalized vectors
             scores = np.dot(self._vectors, q_normalized).flatten()
+
+            # Smart content keyword boost (filters stop words to prioritize rare domain terms)
+            if query_text:
+                q_words = [w.lower() for w in re.findall(r"\w+", query_text)]
+                content_keywords = [w for w in q_words if w not in STOP_WORDS and len(w) > 2]
+                q_lower = query_text.lower()
+                for i, chk in enumerate(self._chunks):
+                    c_lower = chk.text.lower()
+                    bonus = 0.0
+                    if q_lower in c_lower:
+                        bonus += 5.0
+                    for kw in content_keywords:
+                        matches = len(re.findall(r"\b" + re.escape(kw) + r"\b", c_lower))
+                        if matches > 0:
+                            weight = 3.0 if len(kw) >= 5 or kw.isupper() else 1.5
+                            bonus += weight * min(matches, 3)
+                    scores[i] += bonus
 
             # Apply document filtering if specified
             if filter_document_ids:
