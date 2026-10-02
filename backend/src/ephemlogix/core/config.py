@@ -1,6 +1,7 @@
 """Configuration settings for EphemLogixAI."""
 
 from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +27,9 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP_CHARS: int = 80
     ENABLE_PREFLIGHT_PII_REDACTION: bool = True
     ENFORCE_ZERO_DISK_PERSISTENCE: bool = True
+    AIRGAP_MODE: bool = (
+        True  # When True, strictly blocks all external network calls; 100% offline in RAM
+    )
 
     # AI Model & Stateless Inference
     DEFAULT_PROVIDER: Literal["gemini", "openai", "offline_mock"] = "gemini"

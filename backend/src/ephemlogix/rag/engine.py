@@ -3,13 +3,13 @@
 import time
 from dataclasses import dataclass
 from typing import Any
+
 import httpx
 from google import genai
 from google.genai import types
 
 from ephemlogix.core.config import settings
 from ephemlogix.core.memory_store import InMemorySessionStore
-from ephemlogix.ingestion.chunker import DocumentChunk
 
 
 @dataclass
@@ -131,6 +131,13 @@ class GroundedRagEngine:
         )
 
         user_prompt = f"Grounded Sources:\n{context}\n\nUser Question: {query}\n\nAnswer:"
+
+        # Strict Air-Gap check: if enabled, zero external network calls occur
+        if settings.AIRGAP_MODE:
+            return (
+                self._local_grounded_synthesis(query, citations),
+                "Local In-Memory Engine (100% Air-Gapped)",
+            )
 
         # Try Google Gemini if configured
         if settings.GEMINI_API_KEY:

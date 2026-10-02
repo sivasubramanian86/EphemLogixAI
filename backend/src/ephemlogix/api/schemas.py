@@ -1,6 +1,7 @@
 """Pydantic schemas for the EphemLogixAI REST API."""
 
 from typing import Literal
+
 from pydantic import BaseModel, Field
 
 

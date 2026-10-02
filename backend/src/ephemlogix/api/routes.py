@@ -1,6 +1,5 @@
-"""FastAPI route controllers for EphemLogixAI."""
+from typing import Annotated, Any
 
-from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
@@ -41,13 +40,14 @@ class RawTextInput(BaseModel):
 
 
 @router.get("/health")
-async def health_check() -> dict[str, str]:
+async def health_check() -> dict[str, Any]:
     """Health and status check."""
     return {
         "status": "healthy",
         "app": settings.APP_NAME,
         "version": settings.VERSION,
         "mode": "zero-persistence-ephemeral",
+        "airgap_mode": settings.AIRGAP_MODE,
     }
 
 

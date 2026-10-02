@@ -14,6 +14,7 @@ backend_path = os.path.join(os.path.dirname(__file__), "backend", "src")
 if backend_path not in sys.path:
     sys.path.insert(0, backend_path)
 
+from ephemlogix.core.config import settings  # noqa: E402
 from ephemlogix.core.memory_store import InMemorySessionStore  # noqa: E402
 from ephemlogix.rag.engine import GroundedRagEngine  # noqa: E402
 from ephemlogix.rag.studio import StudioSynthesizer  # noqa: E402
@@ -21,9 +22,11 @@ from ephemlogix.rag.studio import StudioSynthesizer  # noqa: E402
 
 async def run_cli(args: argparse.Namespace) -> None:
     """Execute CLI operations."""
+    airgap_status = "ENABLED (100% Offline / Zero Egress)" if settings.AIRGAP_MODE else "OFF (Cloud API Allowed)"
     print("=" * 70)
     print("  EphemLogixAI: Privacy-First Zero-Persistence Document Engine")
     print("  Host RAM Sandbox: Volatile In-Memory Mode (Zero Disk Write)")
+    print(f"  Air-Gap Mode:    {airgap_status}")
     print("=" * 70)
 
     session = InMemorySessionStore(dimension=256)

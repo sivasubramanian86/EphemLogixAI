@@ -3,6 +3,7 @@
 import io
 from dataclasses import dataclass
 from uuid import uuid4
+
 from pypdf import PdfReader
 
 from ephemlogix.core.pii_scrubber import PiiScrubber, RedactionReport

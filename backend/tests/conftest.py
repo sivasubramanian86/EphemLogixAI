@@ -1,6 +1,7 @@
 """Pytest fixtures for EphemLogixAI testing."""
 
 import io
+
 import pytest
 from pypdf import PageObject, PdfWriter
 

@@ -2,6 +2,7 @@
 
 import gc
 import threading
+
 import numpy as np
 
 from ephemlogix.ingestion.chunker import DocumentChunk

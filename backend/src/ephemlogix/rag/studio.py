@@ -58,7 +58,7 @@ class StudioSynthesizer:
         ]
         for idx, c in enumerate(citations[:4], start=1):
             lines.append(f"### {idx}. Theme from {c.source_name} (Page {c.page_number})")
-            lines.append(f"> \"{c.snippet.strip()}\" [{idx}]\n")
+            lines.append(f'> "{c.snippet.strip()}" [{idx}]\n')
 
         lines.extend(
             [
@@ -84,7 +84,9 @@ class StudioSynthesizer:
         for idx, c in enumerate(citations[:3], start=1):
             words = [w for w in c.snippet.split() if len(w) > 5]
             concept = words[0].capitalize() if words else f"Concept {idx}"
-            lines.append(f"- **{concept}**: Outlined in *{c.source_name}* (Page {c.page_number}) [{idx}].")
+            lines.append(
+                f"- **{concept}**: Outlined in *{c.source_name}* (Page {c.page_number}) [{idx}]."
+            )
 
         lines.extend(
             [
@@ -112,7 +114,9 @@ class StudioSynthesizer:
             "\n",
         ]
         for idx, c in enumerate(citations[:4], start=1):
-            lines.append(f"### Q{idx}: What does {c.source_name} establish regarding key operations?")
+            lines.append(
+                f"### Q{idx}: What does {c.source_name} establish regarding key operations?"
+            )
             lines.append(f"**Answer:** {c.snippet.strip()} [{idx}]\n")
 
         return StudioArtifact(
@@ -138,11 +142,11 @@ class StudioSynthesizer:
             clean_snip = c.snippet.replace("\n", " ").strip()
             if idx % 2 == 1:
                 lines.append(
-                    f"\n**Alex:** Take a look at {c.source_name}, page {c.page_number}. It points out: \"{clean_snip}\" [{idx}]."
+                    f'\n**Alex:** Take a look at {c.source_name}, page {c.page_number}. It points out: "{clean_snip}" [{idx}].'
                 )
             else:
                 lines.append(
-                    f"\n**Sam:** Wow, that really connects the dots! So we're seeing: \"{clean_snip}\" [{idx}]. That completely changes how you look at the workflow."
+                    f'\n**Sam:** Wow, that really connects the dots! So we\'re seeing: "{clean_snip}" [{idx}]. That completely changes how you look at the workflow.'
                 )
 
         lines.extend(
