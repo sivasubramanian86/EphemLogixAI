@@ -21,3 +21,7 @@
 - Live API tested on `Rewire Your Brain.pdf`:
   - 9 chapters detected and mapped to page bounds.
   - Accurate intent classification and synthesis.
+
+## 4. Surgical Analysis Script
+- `.\scripts\run_surgical_analysis.ps1 -FilePath "path/to/book.pdf" -Mode quick`
+- Modes: `quick`, `full`, `interactive`, `list-prompts`.
