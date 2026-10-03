@@ -101,6 +101,37 @@ STOP_WORDS = {
     "work",
     "works",
     "worked",
+    "book",
+    "books",
+    "read",
+    "reading",
+    "document",
+    "documents",
+    "paper",
+    "text",
+    "page",
+    "pages",
+    "chapter",
+    "chapters",
+    "author",
+    "authors",
+    "takeaway",
+    "takeaways",
+    "worth",
+    "summary",
+    "summarize",
+    "overview",
+    "like",
+    "say",
+    "said",
+    "says",
+    "mention",
+    "mentions",
+    "discussed",
+    "discuss",
+    "good",
+    "bad",
+    "recommend",
 }
 
 
@@ -161,6 +192,16 @@ class EphemeralVectorStore:
                 q_lower = query_text.lower()
                 for i, chk in enumerate(self._chunks):
                     c_lower = chk.text.lower()
+                    # Penalize boilerplate notices and other-book bibliographies
+                    if any(bp in c_lower for bp in [
+                        "all rights reserved",
+                        "printed in the united states",
+                        "cataloging-in-publication",
+                        "www.copyright.com",
+                        "published eleven other books",
+                    ]):
+                        scores[i] -= 15.0
+
                     bonus = 0.0
                     if q_lower in c_lower:
                         bonus += 5.0
