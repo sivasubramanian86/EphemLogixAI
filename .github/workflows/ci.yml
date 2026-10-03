@@ -8,6 +8,7 @@ on:
 
 jobs:
   backend-quality-gate:
+    name: Backend Quality, AST Security & Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +32,7 @@ jobs:
           virtualenvs-create: true
           virtualenvs-in-project: true
 
-      - name: Install Dependencies
+      - name: Install Backend Dependencies
         working-directory: backend
         run: poetry install --no-interaction
 
@@ -39,15 +40,16 @@ jobs:
         working-directory: backend
         run: poetry run ruff check src tests
 
-      - name: Security Scan (Bandit)
+      - name: AST Security Vulnerability Scan (Bandit)
         working-directory: backend
         run: poetry run bandit -r src -c pyproject.toml
 
-      - name: Run Test Suite with Coverage
+      - name: Run Backend Test Suite with Coverage
         working-directory: backend
         run: poetry run pytest --cov=src/ephemlogix --cov-report=term-missing --cov-fail-under=65
 
-  frontend-build-check:
+  frontend-quality-gate:
+    name: Frontend Quality, Security & Unit Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +63,14 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Typecheck and Build
+      - name: Dependency Security Audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+      - name: Run Component & Logic Unit Tests (Vitest)
+        working-directory: frontend
+        run: npm test
+
+      - name: Typecheck and Build (Vite & TSC)
         working-directory: frontend
         run: npm run build

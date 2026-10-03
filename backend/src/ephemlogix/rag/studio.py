@@ -74,7 +74,6 @@ class StudioSynthesizer:
             filter_document_ids=filter_document_ids,
         )
         citations = broad_answer.citations
-        sources_used = list({c.source_name for c in citations})
 
         # 2. Extract dynamic document features across all in-memory chunks
         features = self._extract_document_features(citations, filter_document_ids)
@@ -549,7 +548,7 @@ class StudioSynthesizer:
         dialogue.append(
             {
                 "speaker": "Sam",
-                "text": f"Pure RAM, zero footprint. So Alex, flipping through these pages, what is the central thesis that immediately jumps out?",
+                "text": "Pure RAM, zero footprint. So Alex, flipping through these pages, what is the central thesis that immediately jumps out?",
             }
         )
 
@@ -662,8 +661,6 @@ class StudioSynthesizer:
         """Construct dynamic concept flow and metric cards tailored to the uploaded document."""
         # Clean title for mermaid node
         safe_title = re.sub(r"[^A-Za-z0-9 ]+", "", features.doc_title)[:25]
-        nodes = []
-        edges = []
 
         concepts = [d["concept"] for d in features.definitions[:4]]
         if not concepts and features.assertions:
@@ -802,7 +799,7 @@ class StudioSynthesizer:
             for idx, a in enumerate(features.assertions[:4], start=1):
                 lines.append(f"- **Takeaway {idx} (Page {a['page']}):** {a['sentence']}")
         elif features.definitions:
-            for idx, d in enumerate(features.definitions[:4], start=1):
+            for _idx, d in enumerate(features.definitions[:4], start=1):
                 lines.append(f"- **{d['concept']} (Page {d['page']}):** {d['definition']}")
         else:
             lines.append("- Core thesis verified in volatile in-memory index.")
@@ -826,8 +823,8 @@ class StudioSynthesizer:
             "",
             "## 1. Cinematic Theme & Vision",
             f"- **Core Concept:** {concept_theme}",
-            f"- **Target Duration:** 30 Seconds (1080p, 24fps cinematic widescreen)",
-            f"- **Visual Style:** Photorealistic corporate documentary, moody ambient lighting, subtle particle depth.",
+            "- **Target Duration:** 30 Seconds (1080p, 24fps cinematic widescreen)",
+            "- **Visual Style:** Photorealistic corporate documentary, moody ambient lighting, subtle particle depth.",
             "",
             "## 2. 3-Scene Storyboard & Veo Directing Prompts",
             "",
@@ -843,7 +840,7 @@ class StudioSynthesizer:
             "- **Audio:** Resonant sub-bass swell and data telemetry sound effects.",
             "",
             "### Scene 3 (0:20 - 0:30): The Breakthrough Climax",
-            f"- **Veo Prompt:** `Cinematic overhead aerial shot ascending rapidly above a modern skyscraper illuminated at dusk, looking down at bustling illuminated traffic arteries symbolizing scale and compounding velocity. Epic lens flare, cinematic color grading in teal and gold.`",
+            "- **Veo Prompt:** `Cinematic overhead aerial shot ascending rapidly above a modern skyscraper illuminated at dusk, looking down at bustling illuminated traffic arteries symbolizing scale and compounding velocity. Epic lens flare, cinematic color grading in teal and gold.`",
             "- **Camera:** Rapid vertical crane ascent to wide establishing horizon.",
             f"- **Final Text:** \"{doc_name} — EphemLogixAI Zero-Persistence Intelligence Enclave\"",
             "- **Audio:** Uplifting orchestral resolution crescendo.",

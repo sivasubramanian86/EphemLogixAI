@@ -1,6 +1,7 @@
 """In-memory document parsers for PDF, Markdown, and Text formats."""
 
 import io
+import os
 import re
 from dataclasses import dataclass, field
 from uuid import uuid4

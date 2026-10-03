@@ -5,10 +5,6 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-import httpx
-from google import genai
-from google.genai import types
-
 from ephemlogix.core.config import settings
 from ephemlogix.core.memory_store import InMemorySessionStore
 from ephemlogix.rag.gemini_notebook import GeminiNotebookEngine
@@ -246,17 +242,6 @@ class GroundedRagEngine:
             except Exception:
                 pass
 
-        system_prompt = (
-            "You are EphemLogixAI, an expert research intelligence engine. "
-            "Your task is to answer the user's query STRICTLY using the provided grounded sources. "
-            "For every key factual statement, you MUST include an inline citation pill like [1], [2] "
-            "corresponding to the source chunk numbers provided. "
-            "Do not invent facts not present in the sources. "
-            "If the sources do not contain enough evidence, explicitly state what is missing."
-        )
-
-        user_prompt = f"Grounded Sources:\n{context}\n\nUser Question: {query}\n\nAnswer:"
-
         # Strict Air-Gap check: if enabled, zero external network calls occur
         if settings.AIRGAP_MODE:
             return (
@@ -371,9 +356,12 @@ class GroundedRagEngine:
             clean_chk = re.sub(r"\s+", " ", chk.text).strip()
             for sent in re.split(r"(?<=[.!?])\s+", clean_chk):
                 s = sent.strip()
-                if any(w in s.lower() for w in ["framework", "strategy", "essential", "crucial", "fundamental", "key", "objective", "methodology"]):
-                    if 35 <= len(s) <= 200 and not any(bp in s.lower() for bp in ["copyright", "reserved", "table of contents", "disclaimer"]):
-                        assertions.append((s, chk.page_number))
+                if (
+                    any(w in s.lower() for w in ["framework", "strategy", "essential", "crucial", "fundamental", "key", "objective", "methodology"])
+                    and 35 <= len(s) <= 200
+                    and not any(bp in s.lower() for bp in ["copyright", "reserved", "table of contents", "disclaimer"])
+                ):
+                    assertions.append((s, chk.page_number))
                 if len(assertions) >= 3:
                     break
             if len(assertions) >= 3:
@@ -416,9 +404,12 @@ class GroundedRagEngine:
             clean_text = re.sub(r"\s+", " ", chk.text).strip()
             for sent in re.split(r"(?<=[.!?])\s+", clean_text):
                 s = sent.strip()
-                if any(w in s.lower() for w in ["key takeaway", "takeaway", "essence", "principle", "framework", "growth", "superior", "crucial", "essential", "foundation", "focus", "quality"]):
-                    if 40 <= len(s) <= 220 and not any(bp in s.lower() for bp in ["copyright", "reserved", "table of contents", "disclaimer", "nasd", "nyse"]):
-                        takeaways.append((s, chk.page_number))
+                if (
+                    any(w in s.lower() for w in ["key takeaway", "takeaway", "essence", "principle", "framework", "growth", "superior", "crucial", "essential", "foundation", "focus", "quality"])
+                    and 40 <= len(s) <= 220
+                    and not any(bp in s.lower() for bp in ["copyright", "reserved", "table of contents", "disclaimer", "nasd", "nyse"])
+                ):
+                    takeaways.append((s, chk.page_number))
                 if len(takeaways) >= 5:
                     break
             if len(takeaways) >= 5:

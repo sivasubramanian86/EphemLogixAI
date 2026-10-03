@@ -25,15 +25,15 @@ class FastHashEmbedder:
             return vector
 
         for word in words:
-            # Word level feature
-            h_word = int(hashlib.md5(word.encode("utf-8")).hexdigest(), 16) % self.dimension
+            # Word level feature (non-cryptographic feature hashing for vector embeddings)
+            h_word = int(hashlib.md5(word.encode("utf-8"), usedforsecurity=False).hexdigest(), 16) % self.dimension
             vector[h_word] += 1.0
 
             # Character 3-gram features for subword semantics
             if len(word) >= 3:
                 for i in range(len(word) - 2):
                     ngram = word[i : i + 3]
-                    h_ng = int(hashlib.md5(ngram.encode("utf-8")).hexdigest(), 16) % self.dimension
+                    h_ng = int(hashlib.md5(ngram.encode("utf-8"), usedforsecurity=False).hexdigest(), 16) % self.dimension
                     vector[h_ng] += 0.5
 
         # L2 normalize

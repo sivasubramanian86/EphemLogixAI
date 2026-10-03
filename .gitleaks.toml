@@ -1,8 +1,7 @@
 [extend]
 useDefault = true
 
-[rules]
-description = "Gitleaks configuration for EphemLogixAI"
+title = "EphemLogixAI Gitleaks Configuration"
 
 [[rules]]
 id = "generic-api-key"
