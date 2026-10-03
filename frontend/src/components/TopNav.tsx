@@ -1,14 +1,24 @@
 import React from 'react';
-import { ShieldCheck, HardDrive, Cpu, Trash2, Activity } from 'lucide-react';
-import { SessionStats } from '../types';
+import { ShieldCheck, HardDrive, Cpu, Trash2, Activity, Zap, Lock } from 'lucide-react';
+import { SessionStats, EngineStatus } from '../types';
 
 interface TopNavProps {
   stats: SessionStats | null;
+  engineStatus: EngineStatus | null;
+  onToggleEngine: (target: 'gemini' | 'local') => Promise<void>;
   onPurge: () => void;
   isPurging: boolean;
 }
 
-export const TopNav: React.FC<TopNavProps> = ({ stats, onPurge, isPurging }) => {
+export const TopNav: React.FC<TopNavProps> = ({
+  stats,
+  engineStatus,
+  onToggleEngine,
+  onPurge,
+  isPurging,
+}) => {
+  const isGemini = engineStatus?.engine === 'gemini';
+
   return (
     <header className="h-16 border-b border-white/10 bg-[#0f172a]/80 backdrop-blur-md px-6 flex items-center justify-between z-20">
       {/* Brand & Mode */}
@@ -50,8 +60,35 @@ export const TopNav: React.FC<TopNavProps> = ({ stats, onPurge, isPurging }) => 
         </div>
       </div>
 
-      {/* Actions */}
+      {/* Engine Switcher & Actions */}
       <div className="flex items-center space-x-3">
+        {/* Engine Toggle Button */}
+        <button
+          onClick={() => onToggleEngine(isGemini ? 'local' : 'gemini')}
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all duration-200 flex items-center space-x-1.5 ${
+            isGemini
+              ? 'bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
+              : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+          }`}
+          title={
+            isGemini
+              ? 'Active: Google Gemini 2.5 Flash on Vertex AI (uses GCP cloud credits). Click to switch to 100% Free Offline Local RAM.'
+              : 'Active: 100% Offline Local RAM RAG ($0.00 Cloud Cost). Click to switch to Gemini Flash on Vertex AI.'
+          }
+        >
+          {isGemini ? (
+            <>
+              <Zap className="w-3.5 h-3.5 text-indigo-400 fill-indigo-400" />
+              <span>Gemini 2.5 Flash <span className="text-[10px] text-indigo-400/80 font-mono">(Cloud Credits)</span></span>
+            </>
+          ) : (
+            <>
+              <Lock className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Offline Air-Gapped <span className="text-[10px] text-emerald-400/80 font-mono">($0.00 Cost)</span></span>
+            </>
+          )}
+        </button>
+
         <button
           onClick={onPurge}
           disabled={isPurging}

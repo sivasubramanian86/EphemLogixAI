@@ -211,3 +211,132 @@ async def purge_session() -> PurgeResponse:
     """Zero out all memory buffers and vector indexes immediately."""
     session_store.purge()
     return PurgeResponse()
+
+
+# ------------------------------------------------------------------------------
+# Surgical Analysis Taxonomy & Engine Configuration Endpoints
+# ------------------------------------------------------------------------------
+SURGICAL_PROMPTS_TAXONOMY: list[dict[str, Any]] = [
+    {
+        "category": "Structural Topology",
+        "icon": "Layers",
+        "prompts": [
+            {
+                "id": "chapter_count",
+                "label": "Chapter Count",
+                "query": "How many chapters in this book?",
+            },
+            {
+                "id": "chapter_names",
+                "label": "Table of Contents",
+                "query": "List down the chapter name and table of contents with exact page numbers?",
+            },
+            {
+                "id": "chapter_summaries",
+                "label": "Chapter Summaries",
+                "query": "List down each chapter summary and core focus?",
+            },
+            {
+                "id": "entities_companies",
+                "label": "List All 100 Companies",
+                "query": "List all 100 companies or key entities mentioned in this document with their exact page citations and metrics?",
+            },
+        ],
+    },
+    {
+        "category": "Core Thesis & 80/20 Leverage",
+        "icon": "Sparkles",
+        "prompts": [
+            {
+                "id": "key_takeaways",
+                "label": "Executive Takeaways",
+                "query": "What are the key takeaways from this book?",
+            },
+            {
+                "id": "central_thesis",
+                "label": "Central Thesis",
+                "query": "What is the central thesis and primary problem this book sets out to solve?",
+            },
+            {
+                "id": "pareto_leverage",
+                "label": "The 80/20 Rule",
+                "query": "What is the 80/20 rule of this book: the 20% of interventions or concepts that yield 80% of the results?",
+            },
+        ],
+    },
+    {
+        "category": "Frameworks & Implementation",
+        "icon": "BookOpen",
+        "prompts": [
+            {
+                "id": "core_frameworks",
+                "label": "Core Frameworks & Formulas",
+                "query": "What are the core frameworks, mental models, formulas, or rules defined in this text?",
+            },
+            {
+                "id": "implementation_protocol",
+                "label": "Implementation Roadmap",
+                "query": "Provide a step-by-step implementation protocol based on the principles in this book.",
+            },
+            {
+                "id": "common_pitfalls",
+                "label": "Common Pitfalls & Traps",
+                "query": "What are the most common pitfalls, traps, or failure modes warned about?",
+            },
+        ],
+    },
+    {
+        "category": "Critical Evaluation",
+        "icon": "Award",
+        "prompts": [
+            {
+                "id": "verdict",
+                "label": "Is This Book Worth Reading?",
+                "query": "Is this book worth reading, who should read it, and what are the main caveats?",
+            },
+            {
+                "id": "strengths_weaknesses",
+                "label": "Strengths & Weaknesses",
+                "query": "What are the primary analytical strengths and weaknesses of this document?",
+            },
+        ],
+    },
+]
+
+
+@router.get("/surgical/prompts")
+async def get_surgical_prompts() -> list[dict[str, Any]]:
+    """Return taxonomy of surgical analysis prompts for GUI quick-trigger."""
+    return SURGICAL_PROMPTS_TAXONOMY
+
+
+class EngineConfigRequest(BaseModel):
+    """Engine toggle request payload."""
+
+    engine: str  # "gemini" | "local" | "auto"
+
+
+@router.get("/settings/engine")
+async def get_engine_status() -> dict[str, Any]:
+    """Get active inference engine status and GCP cloud credit indicators."""
+    is_gemini_active = not settings.AIRGAP_MODE and rag_engine.gemini_engine.is_available
+    return {
+        "engine": "gemini" if is_gemini_active else "local",
+        "model": settings.GEMINI_MODEL if is_gemini_active else "In-Memory Cosine Vector RAG",
+        "airgap_mode": settings.AIRGAP_MODE,
+        "uses_cloud_credits": is_gemini_active,
+        "gcp_project": settings.GCP_PROJECT_ID if is_gemini_active else None,
+        "gcp_location": settings.GCP_LOCATION if is_gemini_active else None,
+        "fallback_models": settings.GEMINI_FALLBACK_MODELS,
+    }
+
+
+@router.post("/settings/engine")
+async def update_engine(payload: EngineConfigRequest) -> dict[str, Any]:
+    """Toggle between Gemini Flash (Cloud / Credits) and Local Air-Gapped (Zero Cloud Cost)."""
+    if payload.engine.lower() == "local":
+        settings.AIRGAP_MODE = True
+    else:
+        settings.AIRGAP_MODE = False
+
+    return await get_engine_status()

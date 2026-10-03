@@ -66,7 +66,30 @@ export type StudioArtifactType =
   | 'infographic'
   | 'brief'
   | 'study_guide'
-  | 'faq';
+  | 'faq'
+  | 'veo_video';
+
+export interface SurgicalPromptItem {
+  id: string;
+  label: string;
+  query: string;
+}
+
+export interface SurgicalCategory {
+  category: string;
+  icon: string;
+  prompts: SurgicalPromptItem[];
+}
+
+export interface EngineStatus {
+  engine: 'gemini' | 'local';
+  model: string;
+  airgap_mode: boolean;
+  uses_cloud_credits: boolean;
+  gcp_project: string | null;
+  gcp_location: string | null;
+  fallback_models: string[];
+}
 
 export interface StudioStructuredData {
   cards?: FlashcardItem[];

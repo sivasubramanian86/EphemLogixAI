@@ -3,7 +3,15 @@ import { TopNav } from './components/TopNav';
 import { SourceManager } from './components/SourceManager';
 import { ChatStudio } from './components/ChatStudio';
 import { StudioPanel } from './components/StudioPanel';
-import { DocumentMetadata, ChatMessage, StudioArtifact, StudioArtifactType, SessionStats } from './types';
+import {
+  DocumentMetadata,
+  ChatMessage,
+  StudioArtifact,
+  StudioArtifactType,
+  SessionStats,
+  EngineStatus,
+  SurgicalCategory,
+} from './types';
 
 const API_BASE = '/api';
 
@@ -12,18 +20,22 @@ export const App: React.FC = () => {
   const [selectedDocIds, setSelectedDocIds] = useState<string[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [stats, setStats] = useState<SessionStats | null>(null);
+  const [engineStatus, setEngineStatus] = useState<EngineStatus | null>(null);
+  const [surgicalCategories, setSurgicalCategories] = useState<SurgicalCategory[]>([]);
   const [studioArtifact, setStudioArtifact] = useState<StudioArtifact | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isLoadingQuery, setIsLoadingQuery] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [isPurging, setIsPurging] = useState(false);
 
-  // Fetch initial documents and session stats
+  // Fetch initial documents, session stats, and engine state
   const fetchSessionData = async () => {
     try {
-      const [docsRes, statsRes] = await Promise.all([
+      const [docsRes, statsRes, engineRes, promptsRes] = await Promise.all([
         fetch(`${API_BASE}/documents`),
         fetch(`${API_BASE}/session/stats`),
+        fetch(`${API_BASE}/settings/engine`),
+        fetch(`${API_BASE}/surgical/prompts`),
       ]);
       if (docsRes.ok) {
         const docsData: DocumentMetadata[] = await docsRes.json();
@@ -34,6 +46,14 @@ export const App: React.FC = () => {
       if (statsRes.ok) {
         const statsData: SessionStats = await statsRes.json();
         setStats(statsData);
+      }
+      if (engineRes.ok) {
+        const engineData: EngineStatus = await engineRes.json();
+        setEngineStatus(engineData);
+      }
+      if (promptsRes.ok) {
+        const promptsData: SurgicalCategory[] = await promptsRes.json();
+        setSurgicalCategories(promptsData);
       }
     } catch {
       // Offline / server starting
@@ -220,11 +240,30 @@ export const App: React.FC = () => {
     }
   };
 
+  // Toggle inference engine (Gemini Flash vs Local Air-Gapped)
+  const handleToggleEngine = async (target: 'gemini' | 'local') => {
+    try {
+      const res = await fetch(`${API_BASE}/settings/engine`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ engine: target }),
+      });
+      if (res.ok) {
+        const data: EngineStatus = await res.json();
+        setEngineStatus(data);
+      }
+    } catch {
+      alert('Failed to toggle inference engine.');
+    }
+  };
+
   return (
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0b0f17] text-slate-100">
       {/* Top Telemetry & Purge Nav */}
       <TopNav
         stats={stats}
+        engineStatus={engineStatus}
+        onToggleEngine={handleToggleEngine}
         onPurge={handlePurgeSession}
         isPurging={isPurging}
       />
@@ -249,6 +288,7 @@ export const App: React.FC = () => {
           onSendMessage={handleSendMessage}
           isLoading={isLoadingQuery}
           hasSources={documents.length > 0}
+          surgicalCategories={surgicalCategories}
         />
 
         {/* Right: NotebookLM Studio Deliverables */}
