@@ -3,7 +3,7 @@
 ## 1. Project Overview
 - **Project:** EphemLogixAI
 - **Status:** Verified (13/13 Pytest, Live API Verified)
-- **Latest Commit:** `920900e`
+- **Latest Commit:** `db7f8ad`
 - **Core Architecture:** 100% In-Memory Ephemeral Document Intelligence with zero disk persistence (< 400MB host RAM allocation).
 - **Active Gemini Tier:** `gemini-2.5-flash` with dynamic fallback across `gemini-2.5-flash-lite` and `gemini-2.5-pro` on Vertex AI (`genai-apac-2026-491004` / `us-central1`). Deprecated 1.5/2.0 models handled gracefully.
 
