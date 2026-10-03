@@ -1,10 +1,11 @@
-# Git ignore rules for EphemLogixAI
+# EphemLogixAI — Privacy-Preserving Production Git Ignore Rules
+
+# Python & Build
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
 build/
 develop-eggs/
 dist/
@@ -21,18 +22,21 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
-.venv
+# Virtual Environments
+.venv/
 venv/
 ENV/
+env/
 
-# Testing & Coverage
+# Testing, Quality & Coverage
 .pytest_cache/
 .coverage
+.coverage.*
 htmlcov/
 .ruff_cache/
+coverage.xml
 
-# Node & Frontend
+# Node & Frontend Build
 node_modules/
 frontend/dist/
 frontend/.vite/
@@ -40,9 +44,43 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Secrets & Environment
+# Secrets & Environment Credentials
 .env
-.env.local
+.env.*
+!.env.example
 *.key
 *.pem
+service-account*.json
+credentials.json
+
+# Local Workspace, Scratch & Ephemeral Files (STRICTLY LOCAL ONLY)
 scratch/
+**/scratch/
+*.scratch
+.tempmediaStorage/
+*.tmp
+*.log
+
+# Sensitive Binary & Media Artifacts (Zero Disk Retention Policy)
+*.pdf
+*.mp3
+*.wav
+*.mp4
+*.webm
+*.webp
+
+# IDE & OS Specific
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.sublime-workspace
+*.sublime-project
+
+# Public Repository Hygiene (Prompts, pitch collateral & local memory)
+phase-*.md
+*pitch*
+*devpost*
+*video_script*
