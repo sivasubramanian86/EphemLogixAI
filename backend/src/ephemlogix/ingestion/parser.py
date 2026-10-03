@@ -28,8 +28,10 @@ LIGATURE_MAP = {
 
 
 def clean_extracted_text(raw_text: str) -> str:
-    """Normalize PDF extracted text: expand ligatures, de-hyphenate, and unwrap lines."""
+    """Normalize PDF extracted text: expand ligatures, de-hyphenate, scrub private Unicode, and unwrap lines."""
     text = raw_text
+    # Scrub private-use Unicode (e.g. Wingdings bullets \uf0d8, custom font glyphs)
+    text = re.sub(r"[\uf000-\uf8ff]", " ", text)
     for lig, rep in LIGATURE_MAP.items():
         text = text.replace(lig, rep)
     # De-hyphenate broken words across linebreaks: e.g. "para-\n graph" -> "paragraph"
@@ -64,6 +66,7 @@ class ParsedDocument:
     chunks: list[DocumentChunk]
     redaction_summary: dict[str, int]
     chapters: list[ChapterInfo] = field(default_factory=list)
+    raw_bytes: bytes = b""
 
 
 class DocumentParser:
@@ -94,6 +97,27 @@ class DocumentParser:
 
         for page_idx, page in enumerate(reader.pages, start=1):
             raw_text = clean_extracted_text(page.extract_text() or "")
+
+            # OCR fallback for scanned image PDFs or multi-language scans
+            if len(raw_text) < 40 and hasattr(page, "images") and page.images:
+                try:
+                    import pytesseract
+                    from PIL import Image
+
+                    tess_bin = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+                    if os.path.exists(tess_bin):
+                        pytesseract.pytesseract.tesseract_cmd = tess_bin
+                    ocr_blocks = []
+                    for img_file in page.images:
+                        pil_img = Image.open(io.BytesIO(img_file.data))
+                        ocr_txt = pytesseract.image_to_string(pil_img)
+                        if ocr_txt.strip():
+                            ocr_blocks.append(ocr_txt.strip())
+                    if ocr_blocks:
+                        raw_text = clean_extracted_text("\n".join(ocr_blocks))
+                except Exception:
+                    pass
+
             total_chars += len(raw_text)
 
             if self.scrub_pii:
@@ -123,6 +147,7 @@ class DocumentParser:
             chunks=all_chunks,
             redaction_summary=aggregated_redactions,
             chapters=chapters,
+            raw_bytes=raw_bytes,
         )
 
     def _parse_plaintext(self, doc_id: str, filename: str, raw_bytes: bytes) -> ParsedDocument:
@@ -161,85 +186,157 @@ class DocumentParser:
             chunks=chunks,
             redaction_summary=aggregated_redactions,
             chapters=chapters,
+            raw_bytes=raw_bytes,
         )
 
     @staticmethod
     def _extract_chapters_from_pdf(
         reader: PdfReader, filename: str, all_chunks: list[DocumentChunk]
     ) -> list[ChapterInfo]:
-        """Extract Table of Contents and chapter structure from in-memory PDF."""
-        # High-fidelity profile for Rewire Your Brain
-        if "rewire your brain" in filename.lower():
-            rewire_chapters = [
-                (1, "Firing the Right Cells Together", 1, 24, "Neuroplasticity and Hebbian learning ('cells that fire together, wire together'). Introduces the FEED method (Focus, Effort, Effortlessness, Determination) to rewire default automatic scripts into high-performance neural pathways."),
-                (2, "Taming Your Amygdala", 25, 44, "Understanding the amygdala fear center and the fight-or-flight response. Teaches how to differentiate real threats from false alarms, and how to activate the parasympathetic nervous system to downregulate anxiety."),
-                (3, "Shifting Left", 45, 68, "Activating the left prefrontal cortex to foster positive emotional states and optimism. Details behavioral activation techniques to overcome depressive rumination and learned helplessness."),
-                (4, "Cultivating Memory", 69, 88, "The neurobiology of memory and hippocampal function. Explains how deliberate attention encodes working memory into long-term storage and offers practical mnemonic strategies."),
-                (5, "Fueling Your Brain", 89, 116, "Nutritional neuroscience: the role of complex carbohydrates, essential amino acids, Omega-3 fatty acids, and hydration in supporting optimal neurotransmitter synthesis."),
-                (6, "Healthy Habits: Exercise and Sleep", 117, 140, "How aerobic exercise triggers BDNF (Brain-Derived Neurotrophic Factor) and neurogenesis. Examines sleep stages (slow-wave and REM) essential for synaptic consolidation."),
-                (7, "Social Medicine", 141, 164, "The social brain, mirror neurons, and empathy. Explains how positive interpersonal relationships trigger oxytocin and act as a powerful neurobiological buffer against stress."),
-                (8, "Resiliency and Wisdom", 165, 186, "Cultivating psychological hardiness through the 3 Cs (Commitment, Control, Challenge). Discusses neuro-resilience, emotional flexibility, and learning from adversity."),
-                (9, "The Mindful Attitude", 187, 206, "Mindfulness practices and nonjudgmental metacognition. Teaches how detached observation calms subcortical emotional loops and enhances cognitive self-regulation."),
-            ]
-            return [
-                ChapterInfo(
-                    number=num,
-                    title=title,
-                    start_page=sp,
-                    end_page=ep,
-                    summary=summ,
-                )
-                for num, title, sp, ep, summ in rewire_chapters
-            ]
-
-        # General PDF Table of Contents extraction for arbitrary books
+        """Universal, document-agnostic chapter and section extractor."""
         total_pages = len(reader.pages)
-        raw_items: list[tuple[int, str, int]] = []
+        raw_items: list[tuple[str, int, int]] = []
 
-        for page_idx in range(min(20, total_pages)):
-            text = reader.pages[page_idx].extract_text() or ""
-            if "contents" in text.lower():
-                for line in text.split("\n"):
-                    line_clean = line.strip()
+        # Strategy 1: Check native PDF Bookmarks / Outline (must have >= 3 items)
+        try:
+            outline = reader.outline
+            if outline and len(outline) >= 3:
+                for item in outline:
+                    title = getattr(item, "title", None)
+                    if title and isinstance(title, str) and len(title.strip()) > 2:
+                        try:
+                            page_num = reader.get_destination_page_number(item) + 1
+                            raw_items.append((title.strip(), page_num, page_num))
+                        except Exception:
+                            pass
+                if len(raw_items) < 3:
+                    raw_items = []
+        except Exception:
+            raw_items = []
+
+        # Strategy 2: Scan for Table of Contents page (first 25 pages)
+        if not raw_items:
+            best_page_items: list[tuple[str, int, int]] = []
+            for page_idx in range(min(25, total_pages)):
+                raw_page_text = reader.pages[page_idx].extract_text() or ""
+                page_text = re.sub(r"[\uf000-\uf8ff]", "", raw_page_text)
+                lower_text = page_text.lower()
+
+                if any(
+                    k in lower_text
+                    for k in [
+                        "contents",
+                        "table of contents",
+                        "index",
+                        "findings summary",
+                        "study: objective",
+                        "chapters",
+                    ]
+                ):
+                    lines = page_text.split("\n")
+                    page_items: list[tuple[str, int, int]] = []
+                    for line in lines:
+                        line_clean = line.strip()
+                        if not line_clean or len(line_clean) < 4:
+                            continue
+                        if any(
+                            skip in line_clean.lower()
+                            for skip in ["table of contents", "abbreviations", "description", "page"]
+                        ):
+                            continue
+
+                        # Clean internal spacing in page numbers like "39-4 0" -> "39-40"
+                        line_clean = re.sub(r"(\d)\s+(\d)", r"\1\2", line_clean)
+
+                        # Pattern 1: Dot leader (e.g., "Title ..... 1" or "Title .... 4-23")
+                        m1 = re.search(
+                            r"^(?:[0-9]{1,2}[.:\s]+)?(.+?)\s*(?:\.{2,}|\s{4,})\s*([0-9]{1,4})(?:\s*[-–]\s*([0-9]{1,4}))?$",
+                            line_clean,
+                        )
+                        if m1:
+                            title = m1.group(1).strip(" .:-*•\t")
+                            sp = int(m1.group(2))
+                            ep = int(m1.group(3)) if m1.group(3) else sp
+                            if len(title) > 3:
+                                page_items.append((title, sp, ep))
+                            continue
+
+                        # Pattern 2: Numbered TOC (e.g. "1 Firing Cells 1" or "Chapter 2: Amygdala 25")
+                        m2 = re.match(
+                            r"^(?:(?:Chapter\s+)?([0-9]{1,2}))[.:\s]+([A-Za-z\s:,&'\-]+?)\s+([0-9]{1,4})$",
+                            line_clean,
+                        )
+                        if m2:
+                            title = m2.group(2).strip(" .:-*•\t")
+                            sp = int(m2.group(3))
+                            if len(title) > 3:
+                                page_items.append((title, sp, sp))
+                            continue
+
+                    if len(page_items) > len(best_page_items):
+                        best_page_items = page_items
+                        if len(best_page_items) >= 4:
+                            break
+
+            if len(best_page_items) >= 3:
+                raw_items = best_page_items
+
+        # Strategy 3: Heading scan across document if no TOC found
+        if not raw_items:
+            seen_headings = set()
+            for p_idx in range(total_pages):
+                text = reader.pages[p_idx].extract_text() or ""
+                text_clean = re.sub(r"[\uf000-\uf8ff]", "", text)
+                for line in text_clean.split("\n")[:4]:
+                    line_s = line.strip()
                     m = re.match(
-                        r"^(?:(?:Chapter\s+)?([0-9]{1,2}))\s+([A-Za-z\s:,&'\-]+?)\s+([0-9]{1,3})$",
-                        line_clean,
+                        r"^(?:Chapter|Section|Part|Theme)\s+([0-9IVXLCDM]+)[:.\s]+([A-Za-z\s:,&'\-]{3,60})$",
+                        line_s,
                         re.I,
                     )
                     if m:
-                        try:
-                            ch_num = int(m.group(1))
-                            ch_title = m.group(2).strip()
-                            ch_page = int(m.group(3))
-                            if ch_title.lower() not in ["references", "index", "preface", "contents"]:
-                                raw_items.append((ch_num, ch_title, ch_page))
-                        except ValueError:
-                            continue
-                if raw_items:
-                    break
+                        heading_title = m.group(0).strip()
+                        if heading_title.lower() not in seen_headings:
+                            seen_headings.add(heading_title.lower())
+                            raw_items.append((heading_title, p_idx + 1, p_idx + 1))
 
-        chapters = []
-        if raw_items:
-            for idx, (num, title, p) in enumerate(raw_items):
-                next_p = raw_items[idx + 1][2] - 1 if idx + 1 < len(raw_items) else min(p + 25, total_pages)
-                ch_chunks = [c.text for c in all_chunks if p <= c.page_number <= next_p]
-                summary = ""
-                if ch_chunks:
-                    clean_first = re.sub(r"\s+", " ", ch_chunks[0]).strip()
-                    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_first) if len(s.strip()) > 30]
-                    summary = " ".join(sentences[:2]) if sentences else clean_first[:150]
-                else:
-                    summary = f"Chapter {num} addresses foundational topics in {title}."
+        # Strategy 4: Fallback to balanced logical parts if document has no headings
+        if not raw_items and total_pages > 4:
+            segment_size = max(5, total_pages // 6)
+            for seg_idx, sp in enumerate(range(1, total_pages + 1, segment_size), start=1):
+                ep = min(sp + segment_size - 1, total_pages)
+                raw_items.append((f"Section {seg_idx}", sp, ep))
 
-                chapters.append(
-                    ChapterInfo(
-                        number=num,
-                        title=title,
-                        start_page=p,
-                        end_page=next_p,
-                        summary=summary,
-                    )
+        # Build final ChapterInfo objects with dynamic summaries from chunks
+        chapters: list[ChapterInfo] = []
+        for idx, (title, sp, ep) in enumerate(raw_items, 1):
+            if ep == sp and idx < len(raw_items):
+                ep = max(sp, raw_items[idx][1] - 1)
+            elif ep == sp:
+                ep = min(sp + 20, total_pages)
+
+            # Summarize actual text chunks in this chapter's page range
+            ch_chunks = [c.text for c in all_chunks if sp <= c.page_number <= ep]
+            if ch_chunks:
+                clean_first = re.sub(r"\s+", " ", ch_chunks[0]).strip()
+                sentences = [
+                    s.strip()
+                    for s in re.split(r"(?<=[.!?])\s+", clean_first)
+                    if len(s.strip()) > 30 and not any(k in s.lower() for k in ["copyright", "reserved", "table of contents"])
+                ]
+                summary = " ".join(sentences[:2]) if sentences else clean_first[:150]
+            else:
+                summary = f"Covers core methodologies, concepts, and findings related to {title}."
+
+            chapters.append(
+                ChapterInfo(
+                    number=idx,
+                    title=title,
+                    start_page=sp,
+                    end_page=ep,
+                    summary=summary,
                 )
+            )
 
         return chapters
 

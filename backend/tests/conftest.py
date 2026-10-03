@@ -43,3 +43,16 @@ def sample_pdf_bytes() -> bytes:
     buf = io.BytesIO()
     writer.write(buf)
     return buf.getvalue()
+
+
+@pytest.fixture(autouse=True)
+def force_airgap_mode_in_tests():
+    """Ensure test suite runs 100% offline in airgap mode without external network latency."""
+    from ephemlogix.core.config import settings
+
+    orig_mode = settings.AIRGAP_MODE
+    settings.AIRGAP_MODE = True
+    try:
+        yield
+    finally:
+        settings.AIRGAP_MODE = orig_mode

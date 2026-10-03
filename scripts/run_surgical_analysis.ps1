@@ -8,6 +8,10 @@ param(
     [string]$Mode = "quick",
 
     [Parameter(Mandatory=$false)]
+    [ValidateSet("auto", "gemini", "local")]
+    [string]$Engine = "auto",
+
+    [Parameter(Mandatory=$false)]
     [string]$Export = ""
 )
 
@@ -21,14 +25,14 @@ if (-not (Test-Path $FilePath)) {
     exit 1
 }
 
-$cliArgs = @($AnalysisScript, "--file", $FilePath, "--mode", $Mode)
+$cliArgs = @($AnalysisScript, "--file", $FilePath, "--mode", $Mode, "--engine", $Engine)
 if ($Export) {
     $cliArgs += @("--export", $Export)
 }
 
 Push-Location $BackendDir
 try {
-    poetry run python @cliArgs
+    poetry run python -u @cliArgs
 } finally {
     Pop-Location
 }

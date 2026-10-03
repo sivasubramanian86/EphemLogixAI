@@ -62,6 +62,7 @@ class StudioSynthesizer:
             "podcast",
             "study_guide",
             "faq",
+            "veo_video",
         ],
         filter_document_ids: list[str] | None = None,
     ) -> StudioArtifact:
@@ -78,15 +79,42 @@ class StudioSynthesizer:
         # 2. Extract dynamic document features across all in-memory chunks
         features = self._extract_document_features(citations, filter_document_ids)
 
-        # 3. If online mode is enabled and Gemini key is configured, attempt cloud LLM synthesis
-        if not settings.AIRGAP_MODE and settings.GEMINI_API_KEY:
+        # 3. If online mode is enabled and Gemini engine is available, attempt multimodal synthesis
+        if not settings.AIRGAP_MODE and self.rag.gemini_engine.is_available:
             try:
-                llm_artifact = await self._generate_with_gemini(artifact_type, features, citations)
-                if llm_artifact:
-                    return llm_artifact
+                target_doc = None
+                if filter_document_ids:
+                    target_doc = self.session.documents.get(filter_document_ids[0])
+                elif self.session.documents:
+                    target_doc = next(iter(self.session.documents.values()))
+
+                if target_doc and getattr(target_doc, "raw_bytes", None):
+                    gemini_text = await self.rag.gemini_engine.generate_studio_artifact_multimodal(
+                        raw_bytes=target_doc.raw_bytes,
+                        filename=target_doc.filename,
+                        deliverable_type=artifact_type,
+                    )
+                    if gemini_text:
+                        title_map = {
+                            "detailed_analysis": f"Detailed Analysis: {target_doc.filename}",
+                            "flashcards": f"Study Flashcards: {target_doc.filename}",
+                            "quiz": f"Mastery Assessment: {target_doc.filename}",
+                            "podcast": f"Audio Deep Dive Podcast: {target_doc.filename}",
+                            "infographic": f"Visual Architecture Infographic: {target_doc.filename}",
+                            "study_guide": f"NotebookLM Study Guide: {target_doc.filename}",
+                            "veo_video": f"Google Veo Cinematic Blueprint: {target_doc.filename}",
+                        }
+                        return StudioArtifact(
+                            artifact_type=artifact_type,
+                            title=title_map.get(
+                                artifact_type, f"Research Studio: {target_doc.filename}"
+                            ),
+                            content_markdown=gemini_text,
+                            sources_used=[target_doc.filename],
+                        )
             except Exception as exc:
                 logger.warning(
-                    "Cloud LLM synthesis failed, falling back to dynamic in-memory extractor: %s",
+                    "Gemini Studio synthesis failed, falling back to dynamic in-memory extractor: %s",
                     exc,
                 )
 
@@ -105,6 +133,8 @@ class StudioSynthesizer:
             return self._build_dynamic_study_guide(features)
         if artifact_type == "faq":
             return self._build_dynamic_faq(features)
+        if artifact_type == "veo_video":
+            return self._build_dynamic_veo_video(features)
         return self._build_dynamic_executive_brief(features)
 
     @staticmethod
@@ -782,6 +812,54 @@ class StudioSynthesizer:
             title=f"Executive Briefing: {features.doc_title}",
             content_markdown="\n".join(lines),
             sources_used=features.sources,
+        )
+
+    def _build_dynamic_veo_video(self, features: ExtractedFeatures) -> StudioArtifact:
+        """Construct Google Veo cinematic production storyboard from active memory features."""
+        title = f"Google Veo Cinematic Blueprint: {features.doc_title}"
+        doc_name = features.doc_title
+        concept_theme = features.definitions[0]["concept"] if features.definitions else "Strategic Systems"
+        key_principle = features.definitions[0]["definition"] if features.definitions else "High impact core compounding principles."
+
+        md_lines = [
+            f"# Google Veo Production Blueprint: {doc_name}",
+            "",
+            "## 1. Cinematic Theme & Vision",
+            f"- **Core Concept:** {concept_theme}",
+            f"- **Target Duration:** 30 Seconds (1080p, 24fps cinematic widescreen)",
+            f"- **Visual Style:** Photorealistic corporate documentary, moody ambient lighting, subtle particle depth.",
+            "",
+            "## 2. 3-Scene Storyboard & Veo Directing Prompts",
+            "",
+            "### Scene 1 (0:00 - 0:10): The Inciting Discovery",
+            f"- **Veo Prompt:** `Cinematic slow tracking shot through a modern glass-walled executive library at golden hour. Dust motes floating in sunbeams. Macro focus on an open research dossier displaying financial figures for '{doc_name}'. Warm depth of field, photorealistic 8k, Unreal Engine 5 render style.`",
+            "- **Camera:** 35mm lens, slow push-in, shallow depth of field.",
+            "- **Audio:** Ambient atmospheric synth, faint clock ticking.",
+            "",
+            "### Scene 2 (0:10 - 0:20): The Mechanism Revealed",
+            f"- **Veo Prompt:** `Futuristic holographic data visualization floating in a dark minimalist studio. Glowing 3D geometric network graphs and compounding curves illuminating in gold and cyan, illustrating '{concept_theme}'. Smooth volumetric lighting, pristine reflections, hyper-detailed.`",
+            "- **Camera:** Orbiting arc shot around the glowing node cluster.",
+            f"- **On-screen Callout:** \"{key_principle[:90]}...\"",
+            "- **Audio:** Resonant sub-bass swell and data telemetry sound effects.",
+            "",
+            "### Scene 3 (0:20 - 0:30): The Breakthrough Climax",
+            f"- **Veo Prompt:** `Cinematic overhead aerial shot ascending rapidly above a modern skyscraper illuminated at dusk, looking down at bustling illuminated traffic arteries symbolizing scale and compounding velocity. Epic lens flare, cinematic color grading in teal and gold.`",
+            "- **Camera:** Rapid vertical crane ascent to wide establishing horizon.",
+            f"- **Final Text:** \"{doc_name} — EphemLogixAI Zero-Persistence Intelligence Enclave\"",
+            "- **Audio:** Uplifting orchestral resolution crescendo.",
+        ]
+
+        return StudioArtifact(
+            artifact_type="veo_video",
+            title=title,
+            content_markdown="\n".join(md_lines),
+            sources_used=features.sources,
+            structured_data={
+                "duration_seconds": 30,
+                "scenes": 3,
+                "aspect_ratio": "16:9",
+                "theme": concept_theme,
+            },
         )
 
     # --------------------------------------------------------------------------

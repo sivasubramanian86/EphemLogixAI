@@ -28,13 +28,23 @@ class Settings(BaseSettings):
     ENABLE_PREFLIGHT_PII_REDACTION: bool = True
     ENFORCE_ZERO_DISK_PERSISTENCE: bool = True
     AIRGAP_MODE: bool = (
-        True  # When True, strictly blocks all external network calls; 100% offline in RAM
+        False  # When False, enables ephemeral in-memory Vertex AI / Gemini integration
     )
+
+    # GCP & Vertex AI Configuration (Zero-Retention Privacy-First AI)
+    GCP_PROJECT_ID: str = "genai-apac-2026-491004"
+    GCP_LOCATION: str = "us-central1"
+    USE_VERTEX_AI: bool = True
 
     # AI Model & Stateless Inference
     DEFAULT_PROVIDER: Literal["gemini", "openai", "offline_mock"] = "gemini"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_FALLBACK_MODELS: list[str] = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.5-pro",
+    ]
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
 

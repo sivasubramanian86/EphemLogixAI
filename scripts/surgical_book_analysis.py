@@ -13,6 +13,12 @@ import sys
 import time
 from typing import Any
 
+# Ensure UTF-8 output on Windows consoles to prevent cp1252 charmap encoding errors
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 # Ensure backend package is importable when running standalone
 backend_path = os.path.join(os.path.dirname(__file__), "..", "backend", "src")
 if backend_path not in sys.path:
@@ -260,8 +266,21 @@ async def main() -> None:
         "-e",
         help="Optional path to export markdown dossier (e.g., analysis_report.md)",
     )
+    parser.add_argument(
+        "--engine",
+        choices=["auto", "gemini", "local"],
+        default="auto",
+        help="Inference engine: 'auto' (Gemini Flash if available, else local RAM), 'gemini' (force Gemini Flash), or 'local' (offline zero-cloud RAM RAG)",
+    )
 
     args = parser.parse_args()
+
+    if args.engine == "local":
+        settings.AIRGAP_MODE = True
+        print("[*] Engine selected: LOCAL AIR-GAPPED (100% In-Memory Offline)")
+    else:
+        settings.AIRGAP_MODE = False
+        print(f"[*] Engine selected: GEMINI FLASH ({settings.GEMINI_MODEL} / Vertex AI)")
 
     if args.mode == "list-prompts":
         print("\n" + "=" * 80)

@@ -199,8 +199,16 @@ class EphemeralVectorStore:
                         "cataloging-in-publication",
                         "www.copyright.com",
                         "published eleven other books",
+                        "nasd rule",
+                        "nyse rule",
+                        "finra",
+                        "broker-dealer",
+                        "disclaimer",
+                        "general information only",
+                        "no part of this publication",
+                        "strictly confidential and may not be reproduced",
                     ]):
-                        scores[i] -= 15.0
+                        scores[i] -= 20.0
 
                     bonus = 0.0
                     if q_lower in c_lower:
