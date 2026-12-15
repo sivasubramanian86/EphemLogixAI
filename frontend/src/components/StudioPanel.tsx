@@ -35,9 +35,8 @@ export const StudioPanel: React.FC<StudioPanelProps> = ({
   const [selectedType, setSelectedType] = useState<StudioArtifactType>('detailed_analysis');
   const [viewMode, setViewMode] = useState<'interactive' | 'markdown'>('interactive');
 
-  const handleCopy = () => {
-    if (!artifact) return;
-    navigator.clipboard.writeText(artifact.content_markdown);
+  const handleCopy = (content: string) => {
+    navigator.clipboard.writeText(content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -217,7 +216,7 @@ export const StudioPanel: React.FC<StudioPanelProps> = ({
                 <h3 className="text-xs font-bold text-white brand-font">{artifact.title}</h3>
               </div>
               <button
-                onClick={handleCopy}
+                onClick={() => handleCopy(artifact.content_markdown)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition flex items-center gap-1 text-xs"
                 title="Copy markdown content"
               >

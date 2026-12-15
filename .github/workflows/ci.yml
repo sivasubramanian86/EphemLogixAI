@@ -46,7 +46,7 @@ jobs:
 
       - name: Run Backend Test Suite with Coverage
         working-directory: backend
-        run: poetry run pytest --cov=src/ephemlogix --cov-report=term-missing --cov-fail-under=65
+        run: poetry run pytest --cov=src/ephemlogix --cov-report=term-missing --cov-fail-under=100
 
   frontend-quality-gate:
     name: Frontend Quality, Security & Unit Tests
@@ -69,7 +69,7 @@ jobs:
 
       - name: Run Component & Logic Unit Tests (Vitest)
         working-directory: frontend
-        run: npm test
+        run: npm run test:coverage
 
       - name: Typecheck and Build (Vite & TSC)
         working-directory: frontend

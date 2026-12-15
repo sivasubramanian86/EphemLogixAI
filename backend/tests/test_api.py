@@ -151,3 +151,69 @@ async def test_upload_pdf_file_endpoint(sample_pdf_bytes: bytes):
 
         # Clean up
         await client.post("/api/session/purge")
+
+
+@pytest.mark.asyncio
+async def test_api_validation_errors_and_settings(monkeypatch: pytest.MonkeyPatch):
+    import io
+
+    from fastapi import HTTPException, UploadFile
+
+    from ephemlogix.api.app import lifespan
+    from ephemlogix.api.routes import session_store, upload_document
+    from ephemlogix.core.config import settings
+
+    # Exercise lifespan startup & teardown purge
+    session_store.ingest_document(b"Temporary lifespan document content for testing.", "temp.txt")
+    async with lifespan(app):
+        assert len(session_store.documents) >= 1
+    assert len(session_store.documents) == 0
+
+    # Direct test for missing filename (line 58)
+    empty_file = UploadFile(file=io.BytesIO(b"abc"), filename="")
+    with pytest.raises(HTTPException) as exc_info:
+        await upload_document(empty_file)
+    assert exc_info.value.status_code == 400
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        # File exceeds MAX_FILE_SIZE_MB (413)
+        monkeypatch.setattr(settings, "MAX_FILE_SIZE_MB", 0)
+        resp_413 = await client.post(
+            "/api/documents/upload",
+            files={"file": ("oversize.txt", b"exceeds zero mb limit", "text/plain")},
+        )
+        assert resp_413.status_code == 413
+
+        # Empty text note title/content (400)
+        resp_400_text = await client.post(
+            "/api/documents/text",
+            json={"title": "", "content": "something"},
+        )
+        assert resp_400_text.status_code == 400
+
+        # Studio synthesis with empty session (400)
+        await client.post("/api/session/purge")
+        resp_400_studio = await client.post(
+            "/api/studio/synthesize",
+            json={"artifact_type": "brief"},
+        )
+        assert resp_400_studio.status_code == 400
+
+        # Surgical prompts taxonomy
+        prompts_resp = await client.get("/api/surgical/prompts")
+        assert prompts_resp.status_code == 200
+        assert len(prompts_resp.json()) >= 4
+
+        # Settings engine GET and POST (local & gemini)
+        eng_get = await client.get("/api/settings/engine")
+        assert eng_get.status_code == 200
+        assert eng_get.json()["engine"] == "local"
+
+        eng_post_gemini = await client.post("/api/settings/engine", json={"engine": "gemini"})
+        assert eng_post_gemini.status_code == 200
+        assert eng_post_gemini.json()["airgap_mode"] is False
+
+        eng_post_local = await client.post("/api/settings/engine", json={"engine": "local"})
+        assert eng_post_local.status_code == 200
+        assert eng_post_local.json()["airgap_mode"] is True

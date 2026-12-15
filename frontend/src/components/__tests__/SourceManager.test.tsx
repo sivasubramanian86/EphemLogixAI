@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SourceManager } from '../SourceManager';
 import { DocumentMetadata } from '../../types';
 
@@ -104,5 +104,71 @@ describe('SourceManager Component', () => {
     fireEvent.click(addNoteBtn);
 
     expect(screen.getByPlaceholderText('e.g. Architectural Notes')).toBeInTheDocument();
+  });
+
+  it('handles file selection, drag-and-drop, select-all, uploading state, and paste modal submit/cancel', async () => {
+    const onUploadFile = vi.fn().mockResolvedValue(undefined);
+    const onUploadText = vi.fn().mockResolvedValue(undefined);
+    const onSelectAll = vi.fn();
+
+    const { container } = render(
+      <SourceManager
+        documents={mockDocuments}
+        selectedDocIds={['doc-1', 'doc-2']}
+        onToggleSelect={vi.fn()}
+        onSelectAll={onSelectAll}
+        onUploadFile={onUploadFile}
+        onUploadText={onUploadText}
+        onDeleteDocument={vi.fn()}
+        isUploading={true}
+      />
+    );
+
+    expect(screen.getByText('Streaming to RAM...')).toBeInTheDocument();
+    const deselectBtn = screen.getByRole('button', { name: 'Deselect All' });
+    fireEvent.click(deselectBtn);
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+
+    // Click dropzone to trigger hidden file input, fire change with and without files
+    const dropzoneText = screen.getByText('Streaming to RAM...');
+    const dropzone = dropzoneText.closest('div')!;
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const clickSpy = vi.spyOn(fileInput, 'click');
+    fireEvent.click(dropzone);
+    expect(clickSpy).toHaveBeenCalled();
+
+    const sampleFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+    fireEvent.change(fileInput, { target: { files: [] } });
+    fireEvent.change(fileInput, { target: { files: [sampleFile] } });
+    expect(onUploadFile).toHaveBeenCalledWith(sampleFile);
+
+    // Drag and drop events (with and without files)
+    fireEvent.dragOver(dropzone);
+    fireEvent.dragLeave(dropzone);
+    fireEvent.drop(dropzone, { dataTransfer: { files: [] } });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [sampleFile] } });
+    expect(onUploadFile).toHaveBeenCalledTimes(2);
+
+    // Paste modal: empty submit guard, valid submit, and Cancel
+    fireEvent.click(screen.getByTitle('Add text note'));
+    const form = screen.getByPlaceholderText('e.g. Architectural Notes').closest('form')!;
+    fireEvent.submit(form);
+    expect(onUploadText).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. Architectural Notes'), {
+      target: { value: 'My Note' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/paste sensitive excerpts/i), {
+      target: { value: 'My Content' },
+    });
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(onUploadText).toHaveBeenCalledWith('My Note', 'My Content');
+    });
+
+    // Re-open and test Cancel
+    fireEvent.click(screen.getByTitle('Add text note'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByPlaceholderText('e.g. Architectural Notes')).not.toBeInTheDocument();
   });
 });

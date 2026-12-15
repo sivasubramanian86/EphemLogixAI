@@ -21,3 +21,18 @@ def test_chunker_creates_bounded_chunks():
         assert chunk.source_name == "test.txt"
         assert chunk.token_estimate > 0
         assert len(chunk.text) <= 150  # Allows boundary padding
+
+
+def test_chunker_paragraph_and_unbroken_boundaries():
+    chunker = RecursiveTextChunker(chunk_size=100, chunk_overlap=20)
+    # Paragraph break (\n\n) inside upper 45% of [0..100] window (pos >= 55)
+    para_text = ("A" * 70) + "\n\n" + ("B" * 80)
+    chunks = chunker.chunk_page("doc_p", "para.txt", 1, para_text)
+    assert len(chunks) >= 2
+    assert chunks[0].text == "A" * 70
+
+    # Unbroken token with no spaces/punctuation falls back to hard window end
+    solid = "X" * 160
+    solid_chunks = chunker.chunk_page("doc_s", "solid.txt", 1, solid)
+    assert len(solid_chunks) >= 2
+    assert len(solid_chunks[0].text) == 100

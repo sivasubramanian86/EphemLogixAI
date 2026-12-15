@@ -52,9 +52,8 @@ export const InfographicViewer: React.FC<InfographicViewerProps> = ({
     },
   ];
 
-  const handleCopyMermaid = () => {
-    if (!mermaidCode) return;
-    navigator.clipboard.writeText(mermaidCode);
+  const handleCopyMermaid = (code: string) => {
+    navigator.clipboard.writeText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -134,7 +133,7 @@ export const InfographicViewer: React.FC<InfographicViewerProps> = ({
                 <span className="text-xs font-semibold text-white">Mermaid Concept Graph</span>
               </div>
               <button
-                onClick={handleCopyMermaid}
+                onClick={() => handleCopyMermaid(mermaidCode)}
                 className="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-[10px] flex items-center gap-1 transition"
               >
                 {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}

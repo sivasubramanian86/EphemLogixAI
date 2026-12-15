@@ -19,7 +19,6 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({ questions }) => {
   }
 
   const handleSelectOption = (questionId: number, optionIdx: number) => {
-    if (selectedAnswers[questionId] !== undefined) return; // Prevent changing after answered
     setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionIdx }));
     // Auto show explanation after selection
     setShowExplanations((prev) => ({ ...prev, [questionId]: true }));

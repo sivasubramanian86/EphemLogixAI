@@ -129,4 +129,86 @@ describe('ChatStudio Component', () => {
     expect(screen.getByText(/the findings indicate high compounding potential/i)).toBeInTheDocument();
     expect(screen.getByText('[1]')).toBeInTheDocument();
   });
+
+  it('handles no-sources state, default surgical prompts, loading spinner, citation drawer, and empty submit guard', () => {
+    const handleSend = vi.fn().mockResolvedValue(undefined);
+
+    const { rerender } = render(
+      <ChatStudio
+        messages={[]}
+        onSendMessage={handleSend}
+        isLoading={false}
+        hasSources={false}
+      />
+    );
+    expect(
+      screen.getByText('Upload a document in the left sidebar to activate grounded search.')
+    ).toBeInTheDocument();
+
+    // Default surgical prompts when surgicalCategories omitted + empty submit guard
+    rerender(
+      <ChatStudio
+        messages={[]}
+        onSendMessage={handleSend}
+        isLoading={false}
+        hasSources={true}
+      />
+    );
+    expect(screen.getByText('Chapter Blueprint & TOC')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Chapters & TOC'));
+    expect(handleSend).toHaveBeenCalledTimes(1);
+
+    const form = screen.getByPlaceholderText(/ask a question/i).closest('form')!;
+    fireEvent.submit(form);
+    expect(handleSend).toHaveBeenCalledTimes(1);
+
+    // Messages with confidence, latency, model, loading spinner, matching & non-matching citation [99]
+    const richMessages = [
+      {
+        id: 'm1',
+        sender: 'assistant' as const,
+        text: 'Evidence [1] and missing [99].',
+        confidence: 0.92,
+        latencyMs: 12.4,
+        model: 'Local Engine',
+        citations: [
+          {
+            index: 1,
+            chunk_id: 'chk-1',
+            document_id: 'doc-1',
+            source_name: 'Analysis.pdf',
+            page_number: 7,
+            snippet: 'Grounded excerpt.',
+            similarity_score: 0.92,
+          },
+        ],
+        timestamp: '10:02 AM',
+      },
+    ];
+    rerender(
+      <ChatStudio
+        messages={richMessages}
+        onSendMessage={handleSend}
+        isLoading={true}
+        hasSources={true}
+      />
+    );
+
+    expect(screen.getByText('Confidence: 92%')).toBeInTheDocument();
+    expect(screen.getByText('12.4ms')).toBeInTheDocument();
+    expect(screen.getByText('Engine: Local Engine')).toBeInTheDocument();
+    expect(screen.getByText('Evaluating in-memory vector embeddings...')).toBeInTheDocument();
+    expect(screen.getByText('[99]')).toBeInTheDocument();
+
+    // Click citation pill to open drawer, click again to toggle closed, reopen and close with ✕
+    const pill = screen.getByRole('button', { name: '[1]' });
+    fireEvent.click(pill);
+    expect(screen.getByText('"Grounded excerpt."')).toBeInTheDocument();
+    fireEvent.click(pill);
+    expect(screen.queryByText('"Grounded excerpt."')).not.toBeInTheDocument();
+
+    fireEvent.click(pill);
+    fireEvent.click(screen.getByRole('button', { name: '✕' }));
+    expect(screen.queryByText('"Grounded excerpt."')).not.toBeInTheDocument();
+  });
 });

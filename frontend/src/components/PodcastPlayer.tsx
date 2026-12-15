@@ -25,11 +25,6 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({ dialogue }) => {
   }, []);
 
   const playTurn = (index: number) => {
-    if (!('speechSynthesis' in window)) {
-      alert('Speech synthesis is not supported in this browser.');
-      return;
-    }
-
     if (index >= dialogue.length) {
       setIsPlaying(false);
       setCurrentTurnIndex(0);
@@ -75,6 +70,11 @@ export const PodcastPlayer: React.FC<PodcastPlayerProps> = ({ dialogue }) => {
   };
 
   const handlePlay = () => {
+    if (!('speechSynthesis' in window)) {
+      alert('Speech synthesis is not supported in this browser.');
+      return;
+    }
+
     if (isPlaying) {
       window.speechSynthesis.pause();
       setIsPlaying(false);

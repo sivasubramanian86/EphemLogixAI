@@ -121,4 +121,21 @@ describe('TopNav Component', () => {
     fireEvent.click(purgeBtn);
     expect(handlePurge).toHaveBeenCalledTimes(1);
   });
+
+  it('handles null stats and purging state', () => {
+    render(
+      <TopNav
+        stats={null}
+        engineStatus={null}
+        onToggleEngine={vi.fn()}
+        onPurge={vi.fn()}
+        isPurging={true}
+      />
+    );
+
+    expect(screen.getByText('0 KB')).toBeInTheDocument();
+    expect(screen.getByText('0')).toBeInTheDocument();
+    const purgingBtn = screen.getByRole('button', { name: /purging ram/i });
+    expect(purgingBtn).toBeDisabled();
+  });
 });
