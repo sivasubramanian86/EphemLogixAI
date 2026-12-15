@@ -870,6 +870,8 @@ class StudioSynthesizer:
         citations: list[Any],
     ) -> StudioArtifact | None:
         """Invokes Google Gemini with structured zero-retention prompts when configured."""
+        if settings.AIRGAP_MODE or not settings.GEMINI_API_KEY:
+            return None
         try:
             from google import genai
             from google.genai import types
