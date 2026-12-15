@@ -1,3 +1,8 @@
+> [!NOTE]
+> **OFFICIAL PORTFOLIO SHOWCASE BY SIVASUBRAMANIAN**  
+> **Original Author:** [Sivasubramanian](https://github.com/sivasubramanian86) | **Canonical Repo:** [`sivasubramanian86/EphemLogixAI`](https://github.com/sivasubramanian86/EphemLogixAI)  
+> *Cloning or referencing requires prominent attribution to the original author and repository (see [NOTICE](NOTICE)). Unauthorized re-hosting, attribution stripping, or submission to hackathons/competitions is strictly prohibited under [LICENSE](LICENSE).*
+
 # EphemLogixAI
 
 > **Privacy-First Zero-Persistence Document Intelligence & Research Studio**  

@@ -84,3 +84,7 @@ phase-*.md
 *pitch*
 *devpost*
 *video_script*
+
+# Security & Agent State Hygiene
+.env*
+.projectmem/
